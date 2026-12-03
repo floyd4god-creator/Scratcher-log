@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scratchers</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scratchers">
+<meta name="theme-color" content="#123B34">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --deep:#123B34; --deep2:#1A4D44; --gold:#E3B23C; --paper:#F7F5EF;
+    --card:#FFFFFF; --ink:#1D2321; --soft:#6B736F; --line:#E4E1D8; --red:#B5432F;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink);
+       padding-bottom:calc(30px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+  header{background:linear-gradient(160deg,var(--deep),var(--deep2));color:#fff;
+         padding:calc(22px + env(safe-area-inset-top)) 20px 26px;border-bottom:4px solid var(--gold)}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+  h1 span{color:var(--gold)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .stat{background:rgba(255,255,255,.09);border-radius:14px;padding:12px 10px;text-align:center}
+  .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .stat small{font-size:11px;text-transform:uppercase;letter-spacing:.8px;opacity:.75}
+  main{padding:18px 16px}
+  .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(18,59,52,.08);margin-bottom:18px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--soft);margin-bottom:12px}
+  label{display:block;font-size:13px;color:var(--soft);margin:12px 0 6px}
+  input{width:100%;font-size:18px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);-webkit-appearance:none}
+  input:focus{outline:none;border-color:var(--deep2)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stepper{display:flex;align-items:center;gap:8px}
+  .stepper button{flex:0 0 46px;height:48px;border-radius:12px;border:none;background:var(--paper);font-size:24px;color:var(--deep)}
+  .stepper input{text-align:center}
+  .total{margin-top:14px;font-size:15px;color:var(--soft)}
+  .total b{color:var(--ink);font-size:18px}
+  .save{width:100%;margin-top:16px;padding:15px;border:none;border-radius:14px;background:var(--deep);color:#fff;font-size:17px;font-weight:600}
+  .save:active{opacity:.85}
+  .month{font-size:13px;font-weight:600;color:var(--deep);margin:16px 0 6px;display:flex;justify-content:space-between}
+  .month span{color:var(--soft);font-weight:500}
+  .entry{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+  .entry:last-child{border-bottom:none}
+  .entry .d{font-weight:600}
+  .entry .q{font-size:13px;color:var(--soft);margin-top:2px}
+  .entry .r{display:flex;align-items:center;gap:12px}
+  .entry .amt{font-weight:700;font-variant-numeric:tabular-nums}
+  .del{border:none;background:none;color:var(--red);font-size:20px;padding:4px 6px}
+  .empty{color:var(--soft);text-align:center;padding:18px 0}
+  .backup{text-align:center;font-size:13px;color:var(--soft)}
+  .backup button{border:none;background:none;color:var(--deep2);text-decoration:underline;font-size:13px;margin:0 8px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Scratcher <span>Log</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="sMonth">$0</b><small>This month</small></div>
+    <div class="stat"><b id="sTickets">0</b><small>Tickets</small></div>
+    <div class="stat"><b id="sTotal">$0</b><small>Total spent</small></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="card">
+    <h2>Log a purchase</h2>
+    <label for="date">Date</label>
+    <input type="date" id="date">
+    <div class="row">
+      <div>
+        <label for="qty">How many</label>
+        <div class="stepper">
+          <button type="button" onclick="step(-1)">−</button>
+          <input type="number" id="qty" inputmode="numeric" min="1" value="1">
+          <button type="button" onclick="step(1)">+</button>
+        </div>
+      </div>
+      <div>
+        <label for="price">Cost each ($)</label>
+        <input type="number" id="price" inputmode="decimal" min="0" step="0.01" placeholder="10">
+      </div>
+    </div>
+    <div class="total">Total: <b id="lineTotal">$0.00</b></div>
+    <button class="save" onclick="addEntry()">Save</button>
+  </div>
+
+  <div class="card">
+    <h2>History</h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="backup">
+    <button onclick="exportData()">Back up</button>
+    <button onclick="document.getElementById('file').click()">Restore</button>
+    <input type="file" id="file" accept="application/json" style="display:none" onchange="importData(event)">
+  </div>
+</main>
+
+<script>
+const KEY='scratcherLog.v1';
+let entries=[];
+try{entries=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){entries=[]}
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const moneyShort=n=>'$'+(Number.isInteger(n)?n.toLocaleString():n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){alert('Could not save on this device.')}}
+
+$('date').value=today();
+try{const last=localStorage.getItem(KEY+'.price'); if(last) $('price').value=last;}catch(e){}
+
+function step(n){const q=$('qty');q.value=Math.max(1,(parseInt(q.value)||1)+n);updateLine()}
+function updateLine(){const q=parseInt($('qty').value)||0,p=parseFloat($('price').value)||0;$('lineTotal').textContent=money(q*p)}
+$('qty').addEventListener('input',updateLine);$('price').addEventListener('input',updateLine);
+
+function addEntry(){
+  const date=$('date').value,qty=parseInt($('qty').value),price=parseFloat($('price').value);
+  if(!date){alert('Pick a date.');return}
+  if(!qty||qty<1){alert('Enter how many you bought.');return}
+  if(isNaN(price)||price<0){alert('Enter the cost per ticket.');return}
+  entries.push({id:Date.now(),date,qty,price});
+  save();
+  try{localStorage.setItem(KEY+'.price',price)}catch(e){}
+  $('qty').value=1;$('date').value=today();updateLine();render();
+}
+function del(id){
+  if(!confirm('Delete this entry?'))return;
+  entries=entries.filter(e=>e.id!==id);save();render();
+}
+function render(){
+  const sorted=[...entries].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const ym=today().slice(0,7);
+  let tickets=0,total=0,month=0;
+  sorted.forEach(e=>{const t=e.qty*e.price;tickets+=e.qty;total+=t;if(e.date.startsWith(ym))month+=t});
+  $('sMonth').textContent=moneyShort(month);$('sTickets').textContent=tickets.toLocaleString();$('sTotal').textContent=moneyShort(total);
+  if(!sorted.length){$('list').innerHTML='<div class="empty">No purchases logged yet.</div>';return}
+  const groups={};
+  sorted.forEach(e=>{const k=e.date.slice(0,7);(groups[k]=groups[k]||[]).push(e)});
+  let html='';
+  Object.keys(groups).forEach(k=>{
+    const g=groups[k],[y,m]=k.split('-');
+    const name=new Date(+y,+m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    const gq=g.reduce((s,e)=>s+e.qty,0),gt=g.reduce((s,e)=>s+e.qty*e.price,0);
+    html+=`<div class="month">${name}<span>${gq} tickets · ${money(gt)}</span></div>`;
+    g.forEach(e=>{
+      const [yy,mm,dd]=e.date.split('-');
+      const dl=new Date(+yy,+mm-1,+dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+      html+=`<div class="entry"><div><div class="d">${dl}</div><div class="q">${e.qty} × ${money(e.price)}</div></div>
+        <div class="r"><span class="amt">${money(e.qty*e.price)}</span><button class="del" onclick="del(${e.id})" aria-label="Delete">×</button></div></div>`;
+    });
+  });
+  $('list').innerHTML=html;
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scratcher-backup-'+today()+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+}
+function importData(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d))throw 0;
+    if(!confirm('Replace current entries with this backup?'))return;
+    entries=d.filter(e=>e&&e.date&&e.qty>0&&e.price>=0).map((e,i)=>({id:e.id||Date.now()+i,date:e.date,qty:+e.qty,price:+e.price}));
+    save();render();}catch(e){alert('That file is not a valid backup.')}};
+  r.readAsText(f);ev.target.value='';
+}
+updateLine();render();
+</script>
+</body>
+</html>
